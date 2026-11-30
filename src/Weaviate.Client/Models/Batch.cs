@@ -155,7 +155,7 @@ public class DeleteManyResult
     public long Matches { get; set; }
 
     /// <summary>
-    /// The server's cap on objects deleted per call. When <see cref="Matches"/> exceeds it, the delete was capped. Null on servers before 1.40.
+    /// The server's cap on objects deleted per call. When <see cref="Matches"/> exceeds it, the delete was capped. Null on servers before 1.39.7.
     /// </summary>
     public long? Limit { get; set; }
 

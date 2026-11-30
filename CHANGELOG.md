@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `DeleteManyResult.Limit`: the server's per-call delete cap, reported by Weaviate >= 1.40
+- `DeleteManyResult.Limit`: the server's per-call delete cap, reported by Weaviate >= 1.39.7
 
 ### Changed
 
