@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- REST DTOs regenerated from the Weaviate v1.40.2 OpenAPI spec.
+- REST DTOs regenerated from the Weaviate v1.41.0 OpenAPI spec.
 - **`BackupCreateRequest` gained two trailing optional parameters**: its primary constructor and `Deconstruct` went from seven parameters to nine, so seven-element positional deconstruction no longer compiles and callers built against 1.2.x must recompile.
 
 ---

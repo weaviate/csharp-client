@@ -77,6 +77,14 @@ namespace Weaviate.Client.Rest.Dto
     internal partial record UserOwnInfo
     {
         /// <summary>
+        /// Date and time in ISO 8601 format, in UTC, at which the caller's API key stops authenticating. Absent means the key never expires, the caller is not a DB user, or DB user management is disabled.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+
+        public System.DateTimeOffset? ExpiresAt { get; set; } = default!;
+
+        /// <summary>
         /// The groups associated with the user.
         /// </summary>
 
@@ -164,6 +172,14 @@ namespace Weaviate.Client.Rest.Dto
         public System.DateTimeOffset? LastUsedAt { get; set; } = default!;
 
         /// <summary>
+        /// Date and time in ISO 8601 format, in UTC, at which the user's API key stops authenticating. Absent means the key never expires. Expiry does not change `active`.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+
+        public System.DateTimeOffset? ExpiresAt { get; set; } = default!;
+
+        /// <summary>
         /// The namespace this user is bound to. Only populated for callers with global-operator privileges; omitted otherwise.
         /// </summary>
 
@@ -242,6 +258,14 @@ namespace Weaviate.Client.Rest.Dto
         [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
 
         public System.DateTimeOffset? CreatedAt { get; set; } = default!;
+
+        /// <summary>
+        /// Date and time in ISO 8601 format, in UTC, at which the user's API key stops authenticating. Absent or null means the key never expires, except that import never changes an existing user's expiry, so a record without one keeps the stored value. A new user takes the record's value, even one that has passed. A differing future value for an existing user gives that record an error result naming `PUT /v1/users/db/{user_id}/expiration`. A differing past value gives `skipped_exists` for a deactivated user. For an active one it gives an error result advising to deactivate the user, or delete it and re-import, because that PUT refuses a past time. A node without a Weaviate license key refuses the whole import with 403 when any record sets a non-null `expiresAt`.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+
+        public System.DateTimeOffset? ExpiresAt { get; set; } = default!;
 
         /// <summary>
         /// The namespace the user was bound to on the source. Informational on export; import binds the user to the request's target namespace.
@@ -548,6 +572,14 @@ namespace Weaviate.Client.Rest.Dto
 
         public bool? IsGlobalOperator { get; set; } = default!;
 
+        /// <summary>
+        /// This is true when the API key resolved to a DB user record, which covers a dynamic DB user's own key and an imported static key. A login through the static API key list leaves it false, even when a DB user shares its name, though both carry userType db.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("isDynamicDbUser")]
+
+        public bool? IsDynamicDbUser { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -704,6 +736,10 @@ namespace Weaviate.Client.Rest.Dto
 
         public IndexStatusType? Type { get; set; } = default!;
 
+        /// <summary>
+        /// `partial`: the latest reindex task failed or was cancelled after some tenants had migrated; those tenants have the new index. After a tokenization change they answer queries with it; after enabling an index they answer with it only once the migration finishes. A replica that still owes a tenant's swap answers with the old index until its retry lands. See `migratedTenants` and `totalTenants`.
+        /// </summary>
+
         [System.Text.Json.Serialization.JsonPropertyName("status")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
 
@@ -714,7 +750,23 @@ namespace Weaviate.Client.Rest.Dto
         public float? Progress { get; set; } = default!;
 
         /// <summary>
-        /// ID of the reindex task driving this index entry. Present on every task-driven entry (`pending`, `indexing`, `failed`, `cancelled`); absent on a plain `ready` entry. A coupled searchable+filterable tokenization migration reports the same `taskId` on both affected entries.
+        /// Number of tenants already migrated, counted over the failed or cancelled runs of this migration since the property last finished one; `taskId` names the latest run. Present only on a `partial` entry, and only to a caller who may read the collection's tenants.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("migratedTenants")]
+
+        public long? MigratedTenants { get; set; } = default!;
+
+        /// <summary>
+        /// Number of tenants those runs cover, counted the same way as `migratedTenants`. Present only on a `partial` entry, and only to a caller who may read the collection's tenants.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("totalTenants")]
+
+        public long? TotalTenants { get; set; } = default!;
+
+        /// <summary>
+        /// ID of the reindex task driving this index entry. Present on every task-driven entry (`pending`, `indexing`, `failed`, `cancelled`, `partial`); absent on a plain `ready` entry. A coupled searchable+filterable tokenization migration reports the same `taskId` on both affected entries.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("taskId")]
@@ -2107,6 +2159,151 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     /// <summary>
+    /// Specifies the nodes a rebalance plan moves shard replicas between. Replicas move from the source nodes to the target nodes.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial record ReplicationRebalanceRequest
+    {
+        /// <summary>
+        /// The names of the nodes that replicas move away from. The list must be non-empty, must not repeat a node, and must not share a node with `targetNodes`.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("sourceNodes")]
+
+        public System.Collections.Generic.IList<string>? SourceNodes { get; set; } = default!;
+
+        /// <summary>
+        /// The names of the nodes that replicas move to. The list must be non-empty, must not repeat a node, and must not share a node with `sourceNodes`.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("targetNodes")]
+
+        public System.Collections.Generic.IList<string>? TargetNodes { get; set; } = default!;
+
+        /// <summary>
+        /// The names of the collections the plan covers. The value is stored with the plan and does not yet affect planning.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("collections")]
+
+        public System.Collections.Generic.IList<string>? Collections { get; set; } = default!;
+
+    }
+
+    /// <summary>
+    /// Contains the unique identifier of a newly created rebalance plan. GET /replication/rebalance reports the plan's progress.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial record ReplicationRebalanceCreateResponse
+    {
+        /// <summary>
+        /// The unique identifier (ID) of the rebalance plan.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+
+        public string? Id { get; set; } = default!;
+
+    }
+
+    /// <summary>
+    /// The cluster's rebalance plan: the request it was created from, its current state, the per-node drafting status while it is planning, and the node measurements and baseline balance taken by its planning run.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial record ReplicationRebalancePlan
+    {
+        /// <summary>
+        /// The unique identifier (ID) of the rebalance plan.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+
+        public string? Id { get; set; } = default!;
+
+        /// <summary>
+        /// The current state of the rebalance plan. A plan starts in `PLANNING`. A planning run ends it `NOT_NEEDED`, `PROPOSED`, `NO_ACCEPTABLE_PLAN` or `PLANNING_FAILED`, and a stop ends it `STOPPED`.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("state")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+
+        public ReplicationRebalancePlanState? State { get; set; } = default!;
+
+        /// <summary>
+        /// The UNIX timestamp in ms when the plan was created.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdAtUnixMs")]
+
+        public long? CreatedAtUnixMs { get; set; } = default!;
+
+        /// <summary>
+        /// The UNIX timestamp in ms when the applied planning run started measuring the nodes. Zero until a planning run completes.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("measuredAtUnixMs")]
+
+        public long? MeasuredAtUnixMs { get; set; } = default!;
+
+        /// <summary>
+        /// A human-readable explanation of the planning outcome, e.g. why planning failed.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+
+        public string? Reason { get; set; } = default!;
+
+        /// <summary>
+        /// The names of the nodes that replicas move away from, as given in the create request.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("sourceNodes")]
+
+        public System.Collections.Generic.IList<string>? SourceNodes { get; set; } = default!;
+
+        /// <summary>
+        /// The names of the nodes that replicas move to, as given in the create request.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("targetNodes")]
+
+        public System.Collections.Generic.IList<string>? TargetNodes { get; set; } = default!;
+
+        /// <summary>
+        /// The names of the collections given in the create request.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("collections")]
+
+        public System.Collections.Generic.IList<string>? Collections { get; set; } = default!;
+
+        /// <summary>
+        /// The resource measurement of each listed node, taken by the applied planning run.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("nodes")]
+
+        public System.Collections.Generic.IList<Nodes2>? Nodes { get; set; } = default!;
+
+        /// <summary>
+        /// The measured load of each listed node before any move.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("baseline")]
+
+        public System.Collections.Generic.IList<Baseline>? Baseline { get; set; } = default!;
+
+        /// <summary>
+        /// The drafting status of each listed node, source nodes first, while the plan is `PLANNING`. The list is empty in every other state. It is also empty while the plan is `PLANNING` until the node serving the request holds the plan's drafting task.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("drafting")]
+
+        public System.Collections.Generic.IList<Drafting>? Drafting { get; set; } = default!;
+
+    }
+
+    /// <summary>
     /// A single peer in the network.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -2745,13 +2942,13 @@ namespace Weaviate.Client.Rest.Dto
         public bool? DedupeReplicas { get; set; } = false;
 
         /// <summary>
-        /// How long the coordinator waits for replica convergence proof before shards fall back to being archived by every replica. Only used when dedupeReplicas is set. The wait happens synchronously inside the backup creation request, which blocks for roughly 10 seconds plus up to this timeout; size client timeouts accordingly.
+        /// How long the coordinator waits for replica convergence proof before shards fall back to being archived by every replica. Only used when dedupeReplicas is set. When omitted, BACKUP_DEDUPE_CONVERGENCE_TIMEOUT applies (15 seconds unless configured). The wait happens synchronously inside the backup creation request, which blocks for roughly 10 seconds plus up to this timeout; size client timeouts accordingly.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("dedupeConvergenceTimeoutSeconds")]
         [System.ComponentModel.DataAnnotations.Range(1, 600)]
 
-        public int? DedupeConvergenceTimeoutSeconds { get; set; } = 60;
+        public int? DedupeConvergenceTimeoutSeconds { get; set; } = 15;
 
     }
 
@@ -4081,7 +4278,7 @@ namespace Weaviate.Client.Rest.Dto
     internal partial record BatchDelete
     {
         /// <summary>
-        /// Outlines how to find the objects to be deleted.
+        /// Outlines how to find the objects to be deleted. Required.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("match")]
@@ -4553,15 +4750,25 @@ namespace Weaviate.Client.Rest.Dto
         public string? Name { get; set; } = default!;
 
         /// <summary>
-        /// The cluster node where this namespace's shards are placed. Set at create time and updatable later. Updating it only affects future placement decisions; existing live shards are not moved.
+        /// The cluster nodes where this namespace's shards are placed. The list is set at create time and can be updated later. An update applies to future placement decisions only, and existing live shards are not moved. A collection or tenant with replication factor N below the list length is placed on the first N entries that are storage nodes.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("home_nodes")]
+        [System.ComponentModel.DataAnnotations.MaxLength(64)]
+
+        public System.Collections.Generic.IList<string>? Home_nodes { get; set; } = default!;
+
+        /// <summary>
+        /// Deprecated: use home_nodes. Holds the first entry of `home_nodes`.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("home_node")]
+        [System.Obsolete]
 
         public string? Home_node { get; set; } = default!;
 
         /// <summary>
-        /// Lifecycle state. "active" namespaces accept all operations. "suspended" namespaces reject new classes, aliases, users, roles, and role assignments, and their users can no longer authenticate; everything the namespace already owns is retained. "resuming" namespaces are on their way back to "active" and are still restricted the same way. "deleting" namespaces are being removed: new classes, aliases, and users can no longer be created in the namespace, and the namespace itself disappears once removal completes.
+        /// Lifecycle state. "active" namespaces accept all operations. "suspended" namespaces reject new classes, aliases, users, roles, role assignments, and replica movements, and their users can no longer authenticate; everything the namespace already owns is retained. "resuming" namespaces are on their way back to "active" and are still restricted the same way, replica movements included. "deleting" namespaces are being removed: new classes, aliases, users, and replica movements can no longer be created in the namespace, and the namespace itself disappears once removal completes.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("state")]
@@ -4572,16 +4779,26 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     /// <summary>
-    /// Optional body for namespace creation. When `home_node` is omitted, the cluster picks one automatically.
+    /// Optional body for namespace creation. When neither `home_nodes` nor `home_node` is set, the cluster picks the home nodes.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     internal partial record NamespaceCreateRequest
     {
         /// <summary>
-        /// Optional. Cluster node to place this namespace's shards on. Must be a current storage candidate. When omitted, the cluster picks one.
+        /// Optional cluster nodes to place this namespace's shards on. Entries must be distinct current storage candidates, at least `REPLICATION_MINIMUM_FACTOR` of them. When this and `home_node` are both omitted or empty, the cluster picks `REPLICATION_MAXIMUM_FACTOR` nodes, or every storage node when there are fewer. It refuses that create when `REPLICATION_MAXIMUM_FACTOR` is unset or 0 or below, or when there are fewer storage nodes than `REPLICATION_MINIMUM_FACTOR`. List order decides placement. A collection or tenant with replication factor N goes on the first N entries that are storage nodes, so the first of those receives every factor-1 placement. Until every node runs this release, send only home_node: older nodes ignore home_nodes on create and pick a home node themselves.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("home_nodes")]
+        [System.ComponentModel.DataAnnotations.MaxLength(64)]
+
+        public System.Collections.Generic.IList<string>? Home_nodes { get; set; } = default!;
+
+        /// <summary>
+        /// Deprecated: use home_nodes. A value is taken as a one-entry `home_nodes`. Sending it with a non-empty `home_nodes` is a 422, even when it equals the first entry.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("home_node")]
+        [System.Obsolete]
 
         public string? Home_node { get; set; } = default!;
 
@@ -4594,13 +4811,22 @@ namespace Weaviate.Client.Rest.Dto
     internal partial record NamespaceUpdateRequest
     {
         /// <summary>
-        /// Cluster node to use for future placements in this namespace. Must be a current storage candidate. Existing live shards are not moved.
+        /// Cluster nodes to place this namespace's shards on. The list replaces the namespace's home nodes for placements made after the update, and existing shards stay on their nodes. Entries must be distinct current storage candidates, at least `REPLICATION_MINIMUM_FACTOR` of them, and at least the largest replication factor among the namespace's collections. Unlike on create, an empty list does not auto-pick, so a body with neither this nor `home_node` is a 422. List order decides placement. A collection or tenant with replication factor N goes on the first N entries that are storage nodes, so the first of those receives every factor-1 placement. Until every node runs this release, send only home_node: older nodes refuse an update without it.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("home_nodes")]
+        [System.ComponentModel.DataAnnotations.MaxLength(64)]
+
+        public System.Collections.Generic.IList<string>? Home_nodes { get; set; } = default!;
+
+        /// <summary>
+        /// Deprecated: use home_nodes. A value is taken as a one-entry `home_nodes`. Sending it with a non-empty `home_nodes` is a 422, even when it equals the first entry.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("home_node")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        [System.Obsolete]
 
-        public string Home_node { get; set; } = default!;
+        public string? Home_node { get; set; } = default!;
 
     }
 
@@ -4981,13 +5207,13 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     /// <summary>
-    /// Request body for the hybrid search endpoint. Combines a keyword (BM25F) search and a vector search over the same query string, fusing both rankings into one result list. Extends the shared search fields (`SearchCommon`) with the hybrid-specific `query`, `alpha`, `fusionType`, `maxVectorDistance`, `queryProperties` and `targetVector`.
+    /// Request body for the hybrid search endpoint. Combines a keyword (BM25F) search and a vector search over the same query string, fusing both rankings into one result list. Extends the shared search fields (`SearchCommon`) with the hybrid-specific `query`, `alpha`, `fusionType`, `maxVectorDistance`, `queryProperties`, `targetVector` and `vector`.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
     internal partial record SearchHybridRequest : SearchCommon
     {
         /// <summary>
-        /// The query, as a plain string. It is scored with BM25F for the keyword part of the search and vectorized server-side for the vector part. Must not be empty.
+        /// The query, as a plain string. It is scored with BM25F for the keyword part of the search and vectorized server-side for the vector part, unless `vector` is supplied. Must not be empty.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("query")]
@@ -4996,7 +5222,7 @@ namespace Weaviate.Client.Rest.Dto
         public string Query { get; set; } = default!;
 
         /// <summary>
-        /// The weight of the vector part of the search, between 0 and 1. `0` is a pure keyword search, `1` a pure vector search. Omitted defaults to `0.75`. With `0` the query is never vectorized, so a collection without a vectorizer module is searchable.
+        /// The weight of the vector part of the search, between 0 and 1. `0` is a pure keyword search, `1` a pure vector search. Omitted defaults to `0.75`. With `0`, or with `vector` supplied, the query is never vectorized, so a collection without a vectorizer module is searchable.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("alpha")]
@@ -5035,6 +5261,14 @@ namespace Weaviate.Client.Rest.Dto
         [System.Text.Json.Serialization.JsonPropertyName("targetVector")]
 
         public string? TargetVector { get; set; } = default!;
+
+        /// <summary>
+        /// The query vector for the vector part of the search, used instead of vectorizing `query`. A non-empty array of numbers that fit a 32-bit float, e.g. `[0.12, -0.3, 0.98]`. It must have the dimensionality of the vector space it is searched against, that is of the collection's (target) vector. Requires `alpha` &gt; 0.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("vector")]
+
+        public System.Collections.Generic.IDictionary<string, object>? Vector { get; set; } = default!;
 
     }
 
@@ -5127,7 +5361,7 @@ namespace Weaviate.Client.Rest.Dto
     internal partial record SearchNearVectorRequest : SearchCommon
     {
         /// <summary>
-        /// The query vector, as a non-empty array of numbers that fit a 32-bit float, e.g. `[0.12, -0.3, 0.98]`. It must have the dimensionality of the vector space it is searched against, that is of the collection's (target) vector. A vector of the wrong dimensionality is rejected with 422 by uncompressed HNSW and flat indexes; a BQ- or RQ-compressed HNSW index does not detect it and yields an empty result set instead.
+        /// The query vector, as a non-empty array of numbers that fit a 32-bit float, e.g. `[0.12, -0.3, 0.98]`. It must have the dimensionality of the vector space it is searched against, that is of the collection's (target) vector.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("vector")]
@@ -5368,6 +5602,14 @@ namespace Weaviate.Client.Rest.Dto
 
         public System.DateTimeOffset? CreateTime { get; set; } = default!;
 
+        /// <summary>
+        /// Date and time in ISO 8601 format at which the user's API key stops authenticating, stored in UTC with millisecond precision. It must be in the future. Setting it needs a Weaviate license key on the node, else the request answers 403. On a node with a license key, a request that also sets `import` to true answers 422. Absent means the key never expires.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+
+        public System.DateTimeOffset? ExpiresAt { get; set; } = default!;
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -5387,6 +5629,27 @@ namespace Weaviate.Client.Rest.Dto
     internal partial record Body3
     {
         /// <summary>
+        /// Date and time in ISO 8601 format, stored in UTC with millisecond precision, at which the user's API key stops authenticating. It must be in the future.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+
+        public System.DateTimeOffset? ExpiresAt { get; set; } = default!;
+
+        /// <summary>
+        /// True clears the user's expiry, so the API key never expires. False answers 422.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("neverExpires")]
+
+        public bool? NeverExpires { get; set; } = default!;
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial record Body4
+    {
+        /// <summary>
         /// Permissions to be added to the role.
         /// </summary>
 
@@ -5398,7 +5661,7 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial record Body4
+    internal partial record Body5
     {
         /// <summary>
         /// Permissions to remove from the role.
@@ -5427,7 +5690,7 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial record Body5
+    internal partial record Body6
     {
         /// <summary>
         /// The roles that are assigned to the specified user.
@@ -5445,7 +5708,7 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial record Body6
+    internal partial record Body7
     {
         /// <summary>
         /// The roles to revoke from the specified user.
@@ -5463,7 +5726,7 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial record Body7
+    internal partial record Body8
     {
         /// <summary>
         /// The roles to assign to the specified group.
@@ -5481,7 +5744,7 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial record Body8
+    internal partial record Body9
     {
         /// <summary>
         /// The roles to revoke from the specified group.
@@ -5523,7 +5786,7 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial record Body9
+    internal partial record Body10
     {
         /// <summary>
         /// Controls which fields are returned in the response for each object. Default is `ALL`.
@@ -5536,7 +5799,7 @@ namespace Weaviate.Client.Rest.Dto
         public System.Collections.Generic.IList<Fields>? Fields { get; set; } = default!;
 
         /// <summary>
-        /// Array of objects to be created.
+        /// Array of objects to be created. Each object needs a `class`; an object without one fails on its own and the rest of the batch is still imported.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("objects")]
@@ -5630,7 +5893,7 @@ namespace Weaviate.Client.Rest.Dto
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    internal partial record Body10
+    internal partial record Body11
     {
         /// <summary>
         /// The new collection (class) that the alias should point to.
@@ -6229,6 +6492,9 @@ namespace Weaviate.Client.Rest.Dto
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"cancelled")]
         Cancelled = 4,
 
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"partial")]
+        Partial = 5,
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -6527,6 +6793,163 @@ namespace Weaviate.Client.Rest.Dto
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"MOVE")]
         MOVE = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal enum ReplicationRebalancePlanState
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PLANNING")]
+        PLANNING = 0,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PROPOSED")]
+        PROPOSED = 1,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_NEEDED")]
+        NOT_NEEDED = 2,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NO_ACCEPTABLE_PLAN")]
+        NO_ACCEPTABLE_PLAN = 3,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PLANNING_FAILED")]
+        PLANNING_FAILED = 4,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RUNNING")]
+        RUNNING = 5,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"STOPPING")]
+        STOPPING = 6,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"STOPPED")]
+        STOPPED = 7,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"COMPLETED")]
+        COMPLETED = 8,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
+        FAILED = 9,
+
+    }
+
+    /// <summary>
+    /// One node's resource measurement.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial record Nodes2
+    {
+        /// <summary>
+        /// The name of the node.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("node")]
+
+        public string? Node { get; set; } = default!;
+
+        /// <summary>
+        /// The total size in bytes of the disk holding the node's data.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("diskTotalBytes")]
+
+        public long? DiskTotalBytes { get; set; } = default!;
+
+        /// <summary>
+        /// The free bytes on the disk holding the node's data. The count includes blocks reserved for root.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("diskAvailableBytes")]
+
+        public long? DiskAvailableBytes { get; set; } = default!;
+
+        /// <summary>
+        /// The node's disk usage warning threshold, as a percentage of the disk's total size.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("diskWarningPercentage")]
+
+        public long? DiskWarningPercentage { get; set; } = default!;
+
+        /// <summary>
+        /// The node's Go runtime memory limit in bytes.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("memoryLimitBytes")]
+
+        public long? MemoryLimitBytes { get; set; } = default!;
+
+        /// <summary>
+        /// The number of replication engine workers configured on the node.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("replicationWorkers")]
+
+        public int? ReplicationWorkers { get; set; } = default!;
+
+        /// <summary>
+        /// Why the node could not be measured. Empty when the measurement succeeded.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("error")]
+
+        public string? Error { get; set; } = default!;
+
+    }
+
+    /// <summary>
+    /// One node's measured load.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial record Baseline
+    {
+        /// <summary>
+        /// The name of the node.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("node")]
+
+        public string? Node { get; set; } = default!;
+
+        /// <summary>
+        /// The node's used disk bytes divided by its disk usage warning threshold in bytes.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("diskUtilisation")]
+
+        public double? DiskUtilisation { get; set; } = default!;
+
+        /// <summary>
+        /// The number of shard replicas the node hosts, not counting replicas of FROZEN tenants.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("replicaCount")]
+
+        public int? ReplicaCount { get; set; } = default!;
+
+    }
+
+    /// <summary>
+    /// One node's drafting status.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal partial record Drafting
+    {
+        /// <summary>
+        /// The name of the node.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("node")]
+
+        public string? Node { get; set; } = default!;
+
+        /// <summary>
+        /// `REPORTED` once the node has saved and reported its draft, `FAILED` if its drafting failed, and `DRAFTING` otherwise.
+        /// </summary>
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
+
+        public DraftingStatus? Status { get; set; } = default!;
 
     }
 
@@ -6855,7 +7278,7 @@ namespace Weaviate.Client.Rest.Dto
     internal partial record Match
     {
         /// <summary>
-        /// The name of the collection (class) from which to delete objects.
+        /// The name of the collection (class) from which to delete objects. Required.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("class")]
@@ -6863,7 +7286,7 @@ namespace Weaviate.Client.Rest.Dto
         public string? Class { get; set; } = default!;
 
         /// <summary>
-        /// Filter to limit the objects to be deleted.
+        /// Filter to limit the objects to be deleted. Required.
         /// </summary>
 
         [System.Text.Json.Serialization.JsonPropertyName("where")]
@@ -7235,6 +7658,21 @@ namespace Weaviate.Client.Rest.Dto
 
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"match")]
         Match = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.6.1.0 (NJsonSchema v11.5.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    internal enum DraftingStatus
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REPORTED")]
+        REPORTED = 0,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"DRAFTING")]
+        DRAFTING = 1,
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
+        FAILED = 2,
 
     }
 
