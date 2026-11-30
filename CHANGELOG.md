@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`read_backups` RBAC action** ([#377](https://github.com/weaviate/weaviate-csharp-client/issues/377)): `Permissions.Backups.Read`. Setting it requires Weaviate ≥ 1.39.10; listing roles that carry it no longer fails.
 - **Backup role and user selection**: `BackupCreateRequest.IncludeRoles` and `IncludeUsers`, with `*` and `?` wildcards. Null backs up all, empty backs up none. Requires Weaviate ≥ 1.40.0.
 - **Per-replica shard status**: `ShardInfo.PerNodeStatus`, null on servers before 1.40.
+- **DB user expiration**: `UsersDatabaseClient.Create(userId, expiresAt)` and `UpdateUserExpiration(userId, expiresAt)` set when a DB user expires, and `DatabaseUser.ExpiresAt` and `CurrentUserInfo.ExpiresAt` read it back. Requires Weaviate ≥ 1.41.0 and a license key on the server.
 
 ### Fixed
 

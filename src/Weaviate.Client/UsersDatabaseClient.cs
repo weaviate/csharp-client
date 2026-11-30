@@ -58,8 +58,54 @@ public class UsersDatabaseClient
     /// </summary>
     public async Task<string> Create(string userId, CancellationToken cancellationToken = default)
     {
-        var apiKey = await _client.RestClient.UserDbCreate(userId, cancellationToken);
+        var apiKey = await _client.RestClient.UserDbCreate(
+            userId,
+            cancellationToken: cancellationToken
+        );
         return apiKey.Apikey;
+    }
+
+    /// <summary>
+    /// Creates a new database user and returns their API key.
+    /// </summary>
+    /// <param name="userId">The ID of the user to create.</param>
+    /// <param name="expiresAt">When the user expires. Omit, or pass null, for a user that never expires. Requires Weaviate 1.41.0+ and a license key on the server.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <exception cref="WeaviateVersionMismatchException">
+    /// Thrown when <paramref name="expiresAt"/> is set and the server version is below 1.41.0.
+    /// </exception>
+    public async Task<string> Create(
+        string userId,
+        DateTimeOffset? expiresAt,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (expiresAt is not null)
+            await EnsureUserExpirationSupported();
+
+        var apiKey = await _client.RestClient.UserDbCreate(userId, expiresAt, cancellationToken);
+        return apiKey.Apikey;
+    }
+
+    /// <summary>
+    /// Set when a 'db_user' user expires. Requires Weaviate 1.41.0+ and a license key on the server.
+    /// </summary>
+    /// <param name="userId">The ID of the user.</param>
+    /// <param name="expiresAt">When the user expires, or null for a user that never expires.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <exception cref="WeaviateVersionMismatchException">
+    /// Thrown when the server version is below 1.41.0.
+    /// </exception>
+    [RequiresWeaviateVersion(1, 41, 0)]
+    public async Task UpdateUserExpiration(
+        string userId,
+        DateTimeOffset? expiresAt,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await _client.EnsureVersion<UsersDatabaseClient>();
+
+        await _client.RestClient.UserDbSetExpiration(userId, expiresAt, cancellationToken);
     }
 
     /// <summary>
@@ -69,7 +115,7 @@ public class UsersDatabaseClient
         _client.RestClient.UserDbDelete(userId, cancellationToken);
 
     /// <summary>
-    /// Rotates the API key for a database user.
+    /// Rotates the API key for a database user. The user's expiration is unchanged.
     /// </summary>
     public async Task<string> RotateApiKey(
         string userId,
@@ -144,6 +190,32 @@ public class UsersDatabaseClient
         return roles.Select(r => r.ToModel());
     }
 
+    /// <summary>The first server version that supports DB user expiration.</summary>
+    private static readonly Version UserExpirationMinimumVersion = new(1, 41, 0);
+
+    /// <summary>Throws when the connected server predates DB user expiration.</summary>
+    private async Task EnsureUserExpirationSupported()
+    {
+        await _client.EnsureInitializedAsync();
+
+        var serverVersion = _client.WeaviateVersion;
+        if (serverVersion is null)
+            return;
+
+        if (serverVersion < UserExpirationMinimumVersion)
+        {
+            throw new WeaviateVersionMismatchException(
+                "expiresAt",
+                UserExpirationMinimumVersion,
+                serverVersion
+            );
+        }
+    }
+
+    /// <summary>Maps the server's never-expires values (absent or Go zero time) to null.</summary>
+    internal static DateTimeOffset? ExpiresAtOrNull(DateTimeOffset? value) =>
+        value == default(DateTimeOffset) ? null : value;
+
     /// <summary>
     /// Returns the model using the specified dto
     /// </summary>
@@ -164,6 +236,9 @@ public class UsersDatabaseClient
             dto.LastUsedAt,
             dto.ApiKeyFirstLetters,
             dto.Roles ?? []
-        );
+        )
+        {
+            ExpiresAt = ExpiresAtOrNull(dto.ExpiresAt),
+        };
     }
 }
