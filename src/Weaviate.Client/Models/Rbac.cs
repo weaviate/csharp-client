@@ -14,7 +14,7 @@ public record DatabaseUser(
 )
 {
     /// <summary>
-    /// When the user's API key expires. <c>null</c> if it never expires.
+    /// When the user expires. <c>null</c> if the user never expires.
     /// </summary>
     public DateTimeOffset? ExpiresAt { get; init; }
 }
@@ -29,7 +29,7 @@ public record CurrentUserInfo(
 )
 {
     /// <summary>
-    /// When the user's API key expires. <c>null</c> if it never expires.
+    /// When the user expires. <c>null</c> if the user never expires.
     /// </summary>
     public DateTimeOffset? ExpiresAt { get; init; }
 }

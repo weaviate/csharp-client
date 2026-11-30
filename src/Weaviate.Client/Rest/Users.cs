@@ -87,7 +87,7 @@ internal partial class WeaviateRestClient
     /// Users the db create using the specified user id
     /// </summary>
     /// <param name="userId">The user id</param>
-    /// <param name="expiresAt">When the API key expires, or null to send no body</param>
+    /// <param name="expiresAt">When the user expires, or null to send no body</param>
     /// <param name="cancellationToken">The cancellation token</param>
     /// <returns>A task containing the dto user api key</returns>
     internal async Task<Dto.UserApiKey> UserDbCreate(
@@ -241,10 +241,10 @@ internal partial class WeaviateRestClient
     }
 
     /// <summary>
-    /// Sets the expiration of a db user's API key
+    /// Sets when a db user expires
     /// </summary>
     /// <param name="userId">The user id</param>
-    /// <param name="expiresAt">When the API key expires, or null for a key that never expires</param>
+    /// <param name="expiresAt">When the user expires, or null for a user that never expires</param>
     /// <param name="cancellationToken">The cancellation token</param>
     internal async Task UserDbSetExpiration(
         string userId,

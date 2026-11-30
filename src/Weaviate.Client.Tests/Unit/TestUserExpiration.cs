@@ -4,7 +4,7 @@ using Weaviate.Client.Tests.Unit.Mocks;
 namespace Weaviate.Client.Tests.Unit;
 
 /// <summary>
-/// Tests for DB user API key expiration (Weaviate 1.41+).
+/// Tests for DB user expiration (Weaviate 1.41+).
 /// </summary>
 public class UserExpirationTests
 {

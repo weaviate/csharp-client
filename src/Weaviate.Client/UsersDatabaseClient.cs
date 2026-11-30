@@ -69,7 +69,7 @@ public class UsersDatabaseClient
     /// Creates a new database user and returns their API key.
     /// </summary>
     /// <param name="userId">The ID of the user to create.</param>
-    /// <param name="expiresAt">When the user's API key expires. Omit, or pass null, for a key that never expires. Requires Weaviate 1.41.0+.</param>
+    /// <param name="expiresAt">When the user expires. Omit, or pass null, for a user that never expires. Requires Weaviate 1.41.0+ and a license key on the server.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <exception cref="WeaviateVersionMismatchException">
     /// Thrown when <paramref name="expiresAt"/> is set and the server version is below 1.41.0.
@@ -88,10 +88,10 @@ public class UsersDatabaseClient
     }
 
     /// <summary>
-    /// Set the expiration of a 'db_user' user's API key. Requires Weaviate 1.41.0+.
+    /// Set when a 'db_user' user expires. Requires Weaviate 1.41.0+ and a license key on the server.
     /// </summary>
     /// <param name="userId">The ID of the user.</param>
-    /// <param name="expiresAt">When the API key expires, or null for a key that never expires.</param>
+    /// <param name="expiresAt">When the user expires, or null for a user that never expires.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <exception cref="WeaviateVersionMismatchException">
     /// Thrown when the server version is below 1.41.0.
@@ -115,7 +115,7 @@ public class UsersDatabaseClient
         _client.RestClient.UserDbDelete(userId, cancellationToken);
 
     /// <summary>
-    /// Rotates the API key for a database user.
+    /// Rotates the API key for a database user. The user's expiration is unchanged.
     /// </summary>
     public async Task<string> RotateApiKey(
         string userId,
@@ -190,10 +190,10 @@ public class UsersDatabaseClient
         return roles.Select(r => r.ToModel());
     }
 
-    /// <summary>The first server version that supports DB user API key expiration.</summary>
+    /// <summary>The first server version that supports DB user expiration.</summary>
     private static readonly Version UserExpirationMinimumVersion = new(1, 41, 0);
 
-    /// <summary>Throws when the connected server predates DB user API key expiration.</summary>
+    /// <summary>Throws when the connected server predates DB user expiration.</summary>
     private async Task EnsureUserExpirationSupported()
     {
         await _client.EnsureInitializedAsync();

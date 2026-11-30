@@ -334,7 +334,7 @@ public class TestRbacUsers : RbacIntegrationTests
     }
 
     /// <summary>
-    /// Tests that a user's API key expiration can be set, read back, updated and cleared
+    /// Tests that a user's expiration can be set, read back, updated and cleared
     /// </summary>
     [Fact]
     public async Task Test_UserExpiration()

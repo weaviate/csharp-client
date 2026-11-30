@@ -10,7 +10,7 @@ namespace Weaviate.Client.Rest.Dto;
 internal record UserCreateRequest
 {
     /// <summary>
-    /// When the user's API key expires.
+    /// When the user expires.
     /// </summary>
     [JsonPropertyName("expiresAt")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -23,7 +23,7 @@ internal record UserCreateRequest
 internal record UserExpirationRequest
 {
     /// <summary>
-    /// When the user's API key expires.
+    /// When the user expires.
     /// </summary>
     [JsonPropertyName("expiresAt")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
