@@ -138,6 +138,7 @@ jobs:
     permissions:
       contents: read
       checks: write
+      id-token: write  # Docker Hub login via OIDC
     needs: [setup, preflight]
     strategy:
       fail-fast: false
