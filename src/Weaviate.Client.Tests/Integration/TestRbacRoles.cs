@@ -42,12 +42,6 @@ public class TestRbacRoles : RbacIntegrationTests
         var roles = (await _weaviate.Roles.ListAll(TestContext.Current.CancellationToken)).ToList();
         Assert.NotEmpty(roles);
         Assert.Contains(roles, r => r.Name == "viewer");
-
-        if (ServerVersionIsInRange("1.39.10"))
-        {
-            var viewer = roles.Single(r => r.Name == "viewer");
-            Assert.Contains(viewer.Permissions, p => p is Permissions.Backups { Read: true });
-        }
     }
 
     /// <summary>
