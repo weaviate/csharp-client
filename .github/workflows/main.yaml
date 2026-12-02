@@ -13,6 +13,9 @@ on:
       - "publishing.md"
   pull_request:
 
+permissions:
+  contents: read
+
 env:
   DOTNET_VERSION: "9.x"
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
@@ -234,53 +237,62 @@ jobs:
           fi
           echo "✅ All tests passed successfully"
 
-  build-and-publish:
-    name: Build and Publish to NuGet
-    needs: [test-summary]
+  # Packs on every event so PRs prove packing works. release.yaml publishes these.
+  build-package:
+    name: Build NuGet Packages
+    needs: [setup]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags')
     permissions:
-      contents: write
+      contents: read
     steps:
-      - name: Check for required secrets
-        env:
-          NUGET_APIKEY: ${{ secrets.NUGET_APIKEY }}
-        run: |
-          if [ -z "$NUGET_APIKEY" ]; then echo "Warning: NUGET_APIKEY is not set"; fi
-
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
-          fetch-depth: 0
-          fetch-tags: true
+          fetch-depth: 0 # MinVer computes the version from tags
+          persist-credentials: false
 
       - name: Setup .NET
         uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7 # v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Cache NuGet packages
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/.*proj') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
-
+      # No NuGet cache here: a restored cache could alter the published build.
       - name: Create NuGet packages
         run: |
           dotnet pack -c Release -o out src/Weaviate.Client/
           dotnet pack -c Release -o out src/Weaviate.Client.VectorData/
 
-      - name: Push package to NuGet
+      - name: Check package versions
         env:
-          NUGET_APIKEY: ${{ secrets.NUGET_APIKEY }}
-        run: dotnet nuget push './out/*.nupkg' --skip-duplicate --api-key "$NUGET_APIKEY" --source https://api.nuget.org/v3/index.json
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          client=(out/Weaviate.Client.[0-9]*.nupkg)
+          vectordata=(out/Weaviate.Client.VectorData.[0-9]*.nupkg)
+          if [ ${#client[@]} -ne 1 ] || [ ${#vectordata[@]} -ne 1 ]; then
+            echo "Expected one package per project, found:"; ls out
+            exit 1
+          fi
+          client_version="${client[0]#out/Weaviate.Client.}"
+          client_version="${client_version%.nupkg}"
+          vectordata_version="${vectordata[0]#out/Weaviate.Client.VectorData.}"
+          vectordata_version="${vectordata_version%.nupkg}"
+          echo "Weaviate.Client: $client_version"
+          echo "Weaviate.Client.VectorData: $vectordata_version"
+          if [ "$client_version" != "$vectordata_version" ]; then
+            echo "Package versions differ"
+            exit 1
+          fi
+          if [ "$REF_TYPE" = "tag" ] && [ "$client_version" != "$REF_NAME" ]; then
+            echo "Package version $client_version does not match tag $REF_NAME"
+            exit 1
+          fi
 
-      - name: GH Release
-        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+      - name: Upload NuGet packages
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          generate_release_notes: true
-          draft: true
-          files: ./out/*.nupkg
-          token: ${{ secrets.GITHUB_TOKEN }}
+          name: csharp-client-nupkg
+          path: out/*.nupkg
+          if-no-files-found: error
+          retention-days: 5

@@ -50,6 +50,13 @@ When preparing a release:
 2. Move the entries to `PublicAPI.Shipped.txt`
 3. Clear `PublicAPI.Unshipped.txt` (keeping only `#nullable enable`)
 
+To publish the release:
+
+1. Push an annotated tag `X.Y.Z` (no `v` prefix) on a commit that is on `main`, for example `git tag -a 1.3.0 -m 1.3.0 && git push origin 1.3.0`
+2. The Main workflow runs the tests and builds the NuGet packages
+3. When Main passes, the Release workflow waits for a second maintainer to approve the `nuget` deployment, then publishes to nuget.org
+4. Edit and publish the draft GitHub release that the Release workflow creates
+
 ### Suppressed Warnings
 
 The following analyzer warnings are currently suppressed in the project:

@@ -1,0 +1,125 @@
+name: Release
+# Shows the tag and commit on the run, so the approver sees what they approve.
+run-name: Release ${{ github.event.workflow_run.head_branch }} @ ${{ github.event.workflow_run.head_sha }}
+
+# Runs from main, never from the tagged commit, so whoever pushes the tag
+# can't change these checks. The nuget.org Trusted Publishing policy names this file.
+on:
+  workflow_run:
+    workflows: [Main]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  # One job, so a re-run re-checks before it publishes.
+  publish:
+    name: Publish to NuGet
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/main.yaml' &&
+      github.event.workflow_run.head_branch != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: nuget
+      url: https://www.nuget.org/packages/Weaviate.Client/
+    permissions:
+      contents: read
+      actions: read # download the packages from the Main run
+      id-token: write # Trusted Publishing
+    env:
+      TAG: ${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag
+        run: |
+          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Not a release tag: $TAG"
+            exit 1
+          fi
+          git fetch --no-tags origin "+refs/tags/${TAG}:refs/tags/${TAG}"
+          sha=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          if [ "$sha" != "$HEAD_SHA" ]; then
+            echo "Tag $TAG points at $sha, but Main ran on $HEAD_SHA"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "Tagged commit $sha is not on main"
+            exit 1
+          fi
+          # Dry-run mode in Main fakes test results, so that run proves nothing.
+          if git log -1 --pretty=%B "$sha" | grep -qF '[dry-run]'; then
+            echo "Tagged commit is marked [dry-run]"
+            exit 1
+          fi
+
+      - name: Download NuGet packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: csharp-client-nupkg
+          path: ${{ runner.temp }}/dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Check the packages
+        run: |
+          expected=$(printf '%s\n' "Weaviate.Client.${TAG}.nupkg" "Weaviate.Client.VectorData.${TAG}.nupkg" | sort)
+          actual=$(find "$RUNNER_TEMP/dist" -mindepth 1 -printf '%P\n' | sort)
+          if [ "$actual" != "$expected" ]; then
+            echo "Expected:"; echo "$expected"
+            echo "Found:"; echo "$actual"
+            exit 1
+          fi
+
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      # Runs outside the checkout so no repo nuget.config or global.json applies.
+      - name: Push to NuGet
+        working-directory: ${{ runner.temp }}
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "$RUNNER_TEMP/dist/*.nupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
+
+  gh-release:
+    name: Draft GitHub Release
+    needs: [publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read # download the packages from the Main run
+    steps:
+      - name: Download NuGet packages
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: csharp-client-nupkg
+          path: ${{ runner.temp }}/dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      # github.ref is main here, so name the tag explicitly.
+      - name: GH Release
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        with:
+          tag_name: ${{ github.event.workflow_run.head_branch }}
+          generate_release_notes: true
+          draft: true
+          files: ${{ runner.temp }}/dist/*.nupkg
+          token: ${{ github.token }}
