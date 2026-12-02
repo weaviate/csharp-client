@@ -614,4 +614,37 @@ public class TestRbacRoles : RbacIntegrationTests
             await _weaviate.Roles.Delete(roleName, TestContext.Current.CancellationToken);
         }
     }
+
+    /// <summary>
+    /// Tests that create role with backups read permission round trips (Weaviate 1.39.10+)
+    /// </summary>
+    [Fact]
+    public async Task CreateRoleWithBackupsReadPermission()
+    {
+        RequireVersion("1.39.10");
+        var roleName = MakeRoleName("backups-read");
+        try
+        {
+            await _weaviate.Roles.Delete(roleName, TestContext.Current.CancellationToken);
+            await _weaviate.Roles.Create(
+                roleName,
+                [new Permissions.Backups("Article") { Read = true }],
+                TestContext.Current.CancellationToken
+            );
+
+            var fetched = await _weaviate.Roles.Get(
+                roleName,
+                TestContext.Current.CancellationToken
+            );
+            Assert.NotNull(fetched);
+            var scope = Assert.IsType<Permissions.Backups>(fetched!.Permissions.Single());
+            Assert.True(scope.Read);
+            Assert.False(scope.Manage);
+            Assert.Equal("Article", scope.Resource.Collection);
+        }
+        finally
+        {
+            await _weaviate.Roles.Delete(roleName, TestContext.Current.CancellationToken);
+        }
+    }
 }
