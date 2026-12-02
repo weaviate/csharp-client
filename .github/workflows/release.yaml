@@ -1,4 +1,6 @@
 name: Release
+# Shows the tag and commit on the run, so the approver sees what they approve.
+run-name: Release ${{ github.event.workflow_run.head_branch }} @ ${{ github.event.workflow_run.head_sha }}
 
 # Runs from main, never from the tagged commit, so whoever pushes the tag
 # can't change these checks. The nuget.org Trusted Publishing policy names this file.
