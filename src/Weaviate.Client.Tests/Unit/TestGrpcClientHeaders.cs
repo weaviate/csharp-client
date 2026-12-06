@@ -45,13 +45,20 @@ public class TestGrpcClientHeaders
     [Fact]
     public void GrpcClient_WithWcdHost_AddsClusterUrlAndWeaviateClientHeader()
     {
+        var config = new ClientConfiguration(
+            RestAddress: "my-cluster.weaviate.cloud",
+            RestPort: 443,
+            UseSsl: true
+        );
         var channel = NoOpGrpcChannel.Create();
-        var client = new WeaviateGrpcClient(channel, wcdHost: "my-cluster.weaviate.cloud");
+        var client = new WeaviateGrpcClient(channel, wcdHost: WeaviateClient.WcdClusterUrl(config));
 
         Assert.NotNull(client._defaultHeaders);
         Assert.Contains(
             client._defaultHeaders,
-            h => h.Key.Equals("x-weaviate-cluster-url", StringComparison.OrdinalIgnoreCase)
+            h =>
+                h.Key.Equals("x-weaviate-cluster-url", StringComparison.OrdinalIgnoreCase)
+                && h.Value == "https://my-cluster.weaviate.cloud/v1/"
         );
         Assert.Contains(
             client._defaultHeaders,

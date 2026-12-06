@@ -231,6 +231,9 @@ public partial class WeaviateClient : IDisposable
             || url.Contains("weaviate.cloud", StringComparison.CurrentCultureIgnoreCase);
     }
 
+    internal static string? WcdClusterUrl(ClientConfiguration config) =>
+        IsWeaviateDomain(config.RestAddress) ? config.RestUri.ToString() : null;
+
     /// <summary>
     /// Internal constructor for builder path with async initialization.
     /// </summary>
@@ -580,14 +583,11 @@ public partial class WeaviateClient : IDisposable
         var defaultTimeout = config.DefaultTimeout ?? WeaviateDefaults.DefaultTimeout;
         httpClient.Timeout = defaultTimeout;
 
-        var wcdHost = IsWeaviateDomain(config.RestAddress) ? config.RestAddress : null;
+        var wcdClusterUrl = WcdClusterUrl(config);
 
-        if (wcdHost != null)
+        if (wcdClusterUrl != null)
         {
-            httpClient.DefaultRequestHeaders.Add(
-                "X-Weaviate-Cluster-URL",
-                config.RestUri.ToString()
-            );
+            httpClient.DefaultRequestHeaders.Add("X-Weaviate-Cluster-URL", wcdClusterUrl);
         }
 
         httpClient.DefaultRequestHeaders.Add("X-Weaviate-Client", WeaviateDefaults.UserAgent);
@@ -613,7 +613,7 @@ public partial class WeaviateClient : IDisposable
         Version? serverVersion = null
     )
     {
-        var wcdHost = IsWeaviateDomain(config.RestAddress) ? config.RestAddress : null;
+        var wcdHost = WcdClusterUrl(config);
 
         var retryPolicy = config.RetryPolicy ?? WeaviateDefaults.DefaultRetryPolicy;
         var defaultTimeout = config.DefaultTimeout ?? WeaviateDefaults.DefaultTimeout;
