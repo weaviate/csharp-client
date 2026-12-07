@@ -58,7 +58,7 @@ public class TestGrpcClientHeaders
             client._defaultHeaders,
             h =>
                 h.Key.Equals("x-weaviate-cluster-url", StringComparison.OrdinalIgnoreCase)
-                && h.Value == "https://my-cluster.weaviate.cloud/v1/"
+                && h.Value == "https://my-cluster.weaviate.cloud"
         );
         Assert.Contains(
             client._defaultHeaders,

@@ -232,7 +232,7 @@ public partial class WeaviateClient : IDisposable
     }
 
     internal static string? WcdClusterUrl(ClientConfiguration config) =>
-        IsWeaviateDomain(config.RestAddress) ? config.RestUri.ToString() : null;
+        IsWeaviateDomain(config.RestAddress) ? $"https://{config.RestAddress}" : null;
 
     /// <summary>
     /// Internal constructor for builder path with async initialization.
