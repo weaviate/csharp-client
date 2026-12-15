@@ -60,7 +60,7 @@ public class TestHybridDiversitySyntax : IAsyncLifetime
         await _collection.Query.Hybrid(
             query: null,
             vectors: new float[] { 1f, 0f, 0f },
-            diversitySelection: new Diversity.MMR(Limit: 7, Balance: 0.5f),
+            diversitySelection: new Diversity.MMR(Limit: 7, Balance: 0.5f) { MinDistance = 0.1f },
             limit: 7,
             cancellationToken: TestContext.Current.CancellationToken
         );
@@ -71,6 +71,7 @@ public class TestHybridDiversitySyntax : IAsyncLifetime
         Assert.NotNull(request.HybridSearch.Selection);
         Assert.Equal(7u, request.HybridSearch.Selection.Mmr.Limit);
         Assert.Equal(0.5f, request.HybridSearch.Selection.Mmr.Balance);
+        Assert.Equal(0.1f, request.HybridSearch.Selection.Mmr.MinDistance);
     }
 
     /// <summary>
@@ -93,6 +94,7 @@ public class TestHybridDiversitySyntax : IAsyncLifetime
         Assert.NotNull(request.HybridSearch.Selection);
         Assert.True(request.HybridSearch.Selection.Mmr.HasLimit);
         Assert.False(request.HybridSearch.Selection.Mmr.HasBalance);
+        Assert.False(request.HybridSearch.Selection.Mmr.HasMinDistance);
     }
 
     /// <summary>

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **MMR minimum distance**: `MinDistance` on `Diversity.MMR`. A result closer than that to one already selected is dropped. Older servers ignore it.
+
 ---
 
 ## [1.2.0] — 2026-08-21

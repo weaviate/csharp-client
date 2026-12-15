@@ -111,5 +111,12 @@ public abstract record Diversity
     /// trade-off in [0.0, 1.0] — 1.0 pure relevance, 0.0 pure diversity (the server
     /// default when omitted).
     /// </summary>
-    public record MMR(uint? Limit = null, float? Balance = null) : Diversity;
+    public record MMR(uint? Limit = null, float? Balance = null) : Diversity
+    {
+        /// <summary>
+        /// Minimum distance between any two selected objects. Closer candidates are dropped, so
+        /// fewer than Limit may be returned.
+        /// </summary>
+        public float? MinDistance { get; init; }
+    }
 }
