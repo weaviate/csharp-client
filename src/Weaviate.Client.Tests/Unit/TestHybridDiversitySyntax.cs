@@ -60,7 +60,7 @@ public class TestHybridDiversitySyntax : IAsyncLifetime
         await _collection.Query.Hybrid(
             query: null,
             vectors: new float[] { 1f, 0f, 0f },
-            diversitySelection: new Diversity.MMR(Limit: 7, Balance: 0.5f) { MinDistance = 0.1f },
+            diversitySelection: new Diversity.MMR(Limit: 7, Balance: 0.5f),
             limit: 7,
             cancellationToken: TestContext.Current.CancellationToken
         );
@@ -71,7 +71,6 @@ public class TestHybridDiversitySyntax : IAsyncLifetime
         Assert.NotNull(request.HybridSearch.Selection);
         Assert.Equal(7u, request.HybridSearch.Selection.Mmr.Limit);
         Assert.Equal(0.5f, request.HybridSearch.Selection.Mmr.Balance);
-        Assert.Equal(0.1f, request.HybridSearch.Selection.Mmr.MinDistance);
     }
 
     /// <summary>
@@ -94,6 +93,49 @@ public class TestHybridDiversitySyntax : IAsyncLifetime
         Assert.NotNull(request.HybridSearch.Selection);
         Assert.True(request.HybridSearch.Selection.Mmr.HasLimit);
         Assert.False(request.HybridSearch.Selection.Mmr.HasBalance);
+    }
+
+    /// <summary>
+    /// Tests that hybrid diversity selection with a minimum distance sets the minimum distance
+    /// </summary>
+    [Fact]
+    public async Task Hybrid_DiversitySelection_MinDistance_SetsMinDistance()
+    {
+        // Act
+        await _collection.Query.Hybrid(
+            query: null,
+            vectors: new float[] { 1f, 0f, 0f },
+            diversitySelection: new Diversity.MMR(Limit: 3) { MinDistance = 0.1f },
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        var request = _getRequest();
+        Assert.NotNull(request);
+        Assert.NotNull(request.HybridSearch.Selection);
+        Assert.True(request.HybridSearch.Selection.Mmr.HasMinDistance);
+        Assert.Equal(0.1f, request.HybridSearch.Selection.Mmr.MinDistance);
+    }
+
+    /// <summary>
+    /// Tests that hybrid diversity selection with omitted minimum distance leaves minimum distance unset
+    /// </summary>
+    [Fact]
+    public async Task Hybrid_DiversitySelection_MinDistanceOmitted_LeavesMinDistanceUnset()
+    {
+        // Act
+        await _collection.Query.Hybrid(
+            query: null,
+            vectors: new float[] { 1f, 0f, 0f },
+            diversitySelection: new Diversity.MMR(Limit: 3),
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        var request = _getRequest();
+        Assert.NotNull(request);
+        Assert.NotNull(request.HybridSearch.Selection);
+        Assert.True(request.HybridSearch.Selection.Mmr.HasLimit);
         Assert.False(request.HybridSearch.Selection.Mmr.HasMinDistance);
     }
 
