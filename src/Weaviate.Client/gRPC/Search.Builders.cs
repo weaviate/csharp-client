@@ -1224,6 +1224,10 @@ internal partial class WeaviateGrpcClient
         {
             mmrGrpc.Balance = mmr.Balance.Value;
         }
+        if (mmr.MinDistance.HasValue)
+        {
+            mmrGrpc.MinDistance = mmr.MinDistance.Value;
+        }
 
         return new V1.Selection { Mmr = mmrGrpc };
     }

@@ -76,6 +76,10 @@ jobs:
         run: /bin/bash ci/start_weaviate.sh ${{ inputs.weaviate-version }}
 
       - name: Run quick integration tests
+        env:
+          WCS_KEY: ${{ secrets.WCS_KEY }}
+          OKTA_CLIENT_SECRET: ${{ secrets.OKTA_CLIENT_SECRET }}
+          OKTA_DUMMY_CI_PW: ${{ secrets.OKTA_DUMMY_CI_PW }}
         run: |
           if [[ "${{ inputs.dry-run }}" == "true" ]]; then
             echo "🏃 DRY-RUN MODE: Skipping actual quick tests"

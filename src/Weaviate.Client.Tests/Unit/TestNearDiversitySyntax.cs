@@ -124,6 +124,27 @@ public class TestNearDiversitySyntax : IAsyncLifetime
     }
 
     /// <summary>
+    /// Tests that near vector diversity selection with a minimum distance sets the minimum distance
+    /// </summary>
+    [Fact]
+    public async Task NearVector_DiversitySelection_MinDistance_SetsMinDistance()
+    {
+        // Act
+        await _collection.Query.NearVector(
+            new float[] { 1f, 0f, 0f },
+            diversitySelection: new Diversity.MMR(Limit: 3) { MinDistance = 0.1f },
+            cancellationToken: TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        var request = _getRequest();
+        Assert.NotNull(request);
+        Assert.NotNull(request.NearVector.Selection);
+        Assert.True(request.NearVector.Selection.Mmr.HasMinDistance);
+        Assert.Equal(0.1f, request.NearVector.Selection.Mmr.MinDistance);
+    }
+
+    /// <summary>
     /// Tests that near vector without diversity selection leaves selection unset
     /// </summary>
     [Fact]

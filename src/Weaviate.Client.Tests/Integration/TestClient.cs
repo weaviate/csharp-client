@@ -31,7 +31,11 @@ public partial class ClientTests : IntegrationTests
     public async Task ConnectToCloud()
     {
         var WCS_HOST = "piblpmmdsiknacjnm1ltla.c1.europe-west3.gcp.weaviate.cloud";
-        var WCS_CREDS = "cy4ua772mBlMdfw3YnclqAWzFhQt0RLIN0sl";
+        var WCS_CREDS = Environment.GetEnvironmentVariable("WCS_KEY");
+        if (string.IsNullOrEmpty(WCS_CREDS))
+        {
+            Assert.Skip("WCS_KEY is not set");
+        }
 
         var ct = TestContext.Current.CancellationToken;
         var client = await Connect.Cloud(WCS_HOST, WCS_CREDS);
