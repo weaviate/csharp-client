@@ -93,6 +93,7 @@ public class TestHybridDiversitySyntax : IAsyncLifetime
         Assert.NotNull(request.HybridSearch.Selection);
         Assert.True(request.HybridSearch.Selection.Mmr.HasLimit);
         Assert.False(request.HybridSearch.Selection.Mmr.HasBalance);
+        Assert.False(request.HybridSearch.Selection.Mmr.HasMinDistance);
     }
 
     /// <summary>
@@ -115,28 +116,6 @@ public class TestHybridDiversitySyntax : IAsyncLifetime
         Assert.NotNull(request.HybridSearch.Selection);
         Assert.True(request.HybridSearch.Selection.Mmr.HasMinDistance);
         Assert.Equal(0.1f, request.HybridSearch.Selection.Mmr.MinDistance);
-    }
-
-    /// <summary>
-    /// Tests that hybrid diversity selection with omitted minimum distance leaves minimum distance unset
-    /// </summary>
-    [Fact]
-    public async Task Hybrid_DiversitySelection_MinDistanceOmitted_LeavesMinDistanceUnset()
-    {
-        // Act
-        await _collection.Query.Hybrid(
-            query: null,
-            vectors: new float[] { 1f, 0f, 0f },
-            diversitySelection: new Diversity.MMR(Limit: 3),
-            cancellationToken: TestContext.Current.CancellationToken
-        );
-
-        // Assert
-        var request = _getRequest();
-        Assert.NotNull(request);
-        Assert.NotNull(request.HybridSearch.Selection);
-        Assert.True(request.HybridSearch.Selection.Mmr.HasLimit);
-        Assert.False(request.HybridSearch.Selection.Mmr.HasMinDistance);
     }
 
     /// <summary>
