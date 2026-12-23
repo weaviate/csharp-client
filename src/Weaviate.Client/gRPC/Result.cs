@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Dynamic;
+using System.Globalization;
 using Weaviate.Client.Models;
 
 namespace Weaviate.Client.Grpc;
@@ -173,10 +174,7 @@ internal partial class WeaviateGrpcClient
                     eo[r.Key] = MakeListValue(r.Value.ListValue);
                     break;
                 case Grpc.Protobuf.V1.Value.KindOneofCase.DateValue:
-                    eo[r.Key] = DateTime.SpecifyKind(
-                        DateTime.Parse(r.Value.DateValue),
-                        DateTimeKind.Utc
-                    );
+                    eo[r.Key] = ParseUtcDate(r.Value.DateValue);
                     break;
                 case Grpc.Protobuf.V1.Value.KindOneofCase.UuidValue:
                     eo[r.Key] = Guid.Parse(r.Value.UuidValue);
@@ -215,6 +213,18 @@ internal partial class WeaviateGrpcClient
     }
 
     /// <summary>
+    /// Parses a date sent by the server as UTC, regardless of the host's time zone and culture
+    /// </summary>
+    /// <param name="value">The date string</param>
+    /// <returns>The date in UTC</returns>
+    private static DateTime ParseUtcDate(string value) =>
+        DateTime.Parse(
+            value,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal
+        );
+
+    /// <summary>
     /// Makes the list value using the specified list
     /// </summary>
     /// <param name="list">The list</param>
@@ -228,11 +238,7 @@ internal partial class WeaviateGrpcClient
             case Grpc.Protobuf.V1.ListValue.KindOneofCase.ObjectValues:
                 return list.ObjectValues.Values.Select(v => MakeNonRefs(v)).ToArray();
             case Grpc.Protobuf.V1.ListValue.KindOneofCase.DateValues:
-                return list
-                    .DateValues.Values.Select(v =>
-                        DateTime.SpecifyKind(DateTime.Parse(v), DateTimeKind.Utc)
-                    )
-                    .ToArray();
+                return list.DateValues.Values.Select(ParseUtcDate).ToArray();
             case Grpc.Protobuf.V1.ListValue.KindOneofCase.UuidValues:
                 return list.UuidValues.Values.Select(v => Guid.Parse(v)).ToArray();
             case Grpc.Protobuf.V1.ListValue.KindOneofCase.TextValues:
