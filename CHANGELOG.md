@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **MMR minimum distance**: `MinDistance` on `Diversity.MMR`. A result closer than that to one already selected is dropped. Older servers ignore it.
 
+### Fixed
+
+- **Date properties read over gRPC**: `date` and `date[]` values are now parsed as UTC. They came back shifted by the host's UTC offset on any machine not running in UTC ([#378](https://github.com/weaviate/csharp-client/issues/378)).
+
 ---
 
 ## [1.2.0] — 2026-08-21
