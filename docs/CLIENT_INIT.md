@@ -168,6 +168,7 @@ services.AddWeaviateLocal(
 - Client is created but NOT initialized
 - You must call `InitializeAsync()` before first use
 - Useful for scenarios where you want to control when initialization happens
+- If initialization fails, for example because the server is not reachable yet, the next call tries again
 
 ```csharp
 public class MyService

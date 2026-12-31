@@ -26,9 +26,10 @@ public partial class WeaviateClient : IDisposable
 
     // Async initialization support
     /// <summary>
-    /// The initialization task
+    /// The current initialization attempt. Null when the client was created already initialized.
+    /// A failed attempt is replaced on the next call, see <see cref="GetInitializationTask"/>.
     /// </summary>
-    private readonly Lazy<Task>? _initializationTask;
+    private Lazy<Task>? _initializationTask;
 
     /// <summary>
     /// The config for async init
@@ -247,7 +248,7 @@ public partial class WeaviateClient : IDisposable
             ).CreateLogger<WeaviateClient>();
 
         // Initialize Lazy task that will run initialization on first access
-        _initializationTask = new Lazy<Task>(() => PerformInitializationAsync(configuration));
+        _initializationTask = CreateInitializationAttempt();
 
         // Initialize client facades
         Collections = new CollectionsClient(this);
@@ -363,7 +364,7 @@ public partial class WeaviateClient : IDisposable
         _scopeFactory = scopeFactory;
 
         // Initialize Lazy task that will run initialization on first access
-        _initializationTask = new Lazy<Task>(() => PerformInitializationAsync(_configForAsyncInit));
+        _initializationTask = CreateInitializationAttempt();
 
         Collections = new CollectionsClient(this);
         Cluster = new ClusterClient(this);
@@ -433,28 +434,57 @@ public partial class WeaviateClient : IDisposable
     /// Explicitly initializes the client asynchronously.
     /// This is called automatically by IHostedService when using DI with eager initialization.
     /// Can be called manually for lazy initialization scenarios.
+    /// Concurrent calls share one attempt. If that attempt fails, the next call tries again.
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task representing the initialization.</returns>
     public Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        if (_initializationTask == null)
+        return GetInitializationTask();
+    }
+
+    /// <summary>
+    /// Creates an initialization attempt that starts when its value is first read.
+    /// </summary>
+    private Lazy<Task> CreateInitializationAttempt() =>
+        new(() => PerformInitializationAsync(Configuration));
+
+    /// <summary>
+    /// Gets the task of the current initialization attempt and starts it if needed.
+    /// A failed attempt is replaced first, so a server that was unreachable at first use
+    /// does not leave the client unusable.
+    /// </summary>
+    private Task GetInitializationTask()
+    {
+        var attempt = Volatile.Read(ref _initializationTask);
+        if (attempt == null)
         {
             // Client was created with non-DI constructor, already initialized
             return Task.CompletedTask;
         }
 
-        // Lazy<T> ensures this only runs once even if called multiple times
-        return _initializationTask.Value;
+        if (
+            !_isDisposed
+            && attempt.IsValueCreated
+            && attempt.Value is { IsCompleted: true, IsCompletedSuccessfully: false }
+        )
+        {
+            // Only one of several concurrent callers replaces the attempt; the others join it.
+            var next = CreateInitializationAttempt();
+            var current = Interlocked.CompareExchange(ref _initializationTask, next, attempt);
+            attempt = current == null || current == attempt ? next : current;
+        }
+
+        return attempt.Value;
     }
 
     /// <summary>
     /// Checks if the client is fully initialized.
     /// </summary>
     public bool IsInitialized =>
-        _initializationTask == null
+        Volatile.Read(ref _initializationTask) is not { } attempt
         || // Non-DI constructor, always ready
-        (_initializationTask.IsValueCreated && _initializationTask.Value.IsCompletedSuccessfully);
+        (attempt.IsValueCreated && attempt.Value.IsCompletedSuccessfully);
 
     /// <summary>
     /// Helper to ensure initialization before using the client.
@@ -462,10 +492,7 @@ public partial class WeaviateClient : IDisposable
     /// </summary>
     internal async Task EnsureInitializedAsync()
     {
-        if (_initializationTask != null)
-        {
-            await _initializationTask.Value; // Will throw if initialization failed
-        }
+        await GetInitializationTask(); // Will throw if initialization failed
     }
 
     /// <summary>

@@ -25,6 +25,47 @@ public partial class ClientTests : IntegrationTests
     }
 
     /// <summary>
+    /// Tests that a client whose first initialization fails can be used once the server is reachable
+    /// </summary>
+    [Fact]
+    public async Task FailedInitialization_NextCallSucceeds()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var client = new WeaviateClient(
+            new ClientConfiguration(
+                RestPort: RestPort,
+                GrpcPort: GrpcPort,
+                RetryPolicy: RetryPolicy.None,
+                HttpMessageHandler: new FailFirstRequestHandler()
+            ),
+            logger: null
+        );
+
+        await Assert.ThrowsAnyAsync<Exception>(() => client.IsReady(ct));
+        Assert.False(client.IsInitialized);
+
+        Assert.True(await client.IsReady(ct));
+        Assert.True(client.IsInitialized);
+    }
+
+    /// <summary>
+    /// Fails the first request and sends the others to the server
+    /// </summary>
+    private sealed class FailFirstRequestHandler() : DelegatingHandler(new HttpClientHandler())
+    {
+        private int _requests;
+
+        /// <inheritdoc/>
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        ) =>
+            Interlocked.Increment(ref _requests) == 1
+                ? throw new HttpRequestException("connection refused")
+                : base.SendAsync(request, cancellationToken);
+    }
+
+    /// <summary>
     /// Tests that connect to cloud
     /// </summary>
     [Fact]

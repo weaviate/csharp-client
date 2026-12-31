@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **MMR minimum distance**: `MinDistance` on `Diversity.MMR`. A result closer than that to one already selected is dropped. Older servers ignore it.
 
+### Fixed
+
+- **Failed initialization is retried** ([#393](https://github.com/weaviate/weaviate-csharp-client/issues/393)): a client whose first initialization failed, for example because the server was not reachable yet, stayed unusable. The next call now tries again.
+
 ---
 
 ## [1.2.0] — 2026-08-21
